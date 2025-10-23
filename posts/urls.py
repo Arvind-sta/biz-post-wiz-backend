@@ -1,0 +1,16 @@
+# posts/urls.py
+
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    # Profile endpoints
+    path('profile/create/', views.create_profile_view, name='create_profile'),
+    path('profile/', views.get_profile_view, name='get_profile'),
+
+    # Post endpoints
+    path('generate/', views.generate_post_view, name='generate_post'),
+    path('list/', views.list_posts_view, name='list_posts'),
+    path('<int:post_id>/', views.get_post_view, name='get_post'),
+    path('<int:post_id>/delete/', views.delete_post_view, name='delete_post'),
+]
