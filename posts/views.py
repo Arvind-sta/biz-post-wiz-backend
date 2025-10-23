@@ -9,6 +9,7 @@ from accounts.utils import (
     token_required
 )
 from .models import UserProfile, Post
+from .text_generation import generate_social_post
 
 
 @csrf_exempt
@@ -102,7 +103,7 @@ def generate_post_view(request):
         return error_response('Invalid JSON data')
 
     topic = data.get('topic')
-
+    
     if not topic:
         return error_response('Topic is required')
 
@@ -216,7 +217,7 @@ def generate_post_content(topic, business_name, business_info, industry, target_
     TODO: Integrate with AI/LLM API (OpenAI, Claude, etc.)
     """
     # Template-based generation for now
-    content = f"""📢 {topic}
+    content = f"""📢 {business_name, business_info, topic}
 
 About {business_name}:
 {business_info}
@@ -233,5 +234,5 @@ To integrate AI:
 2. Add API key to settings
 3. Replace this function with actual AI generation
 """
-
+    content = generate_social_post(business_name, business_info, topic)
     return content
