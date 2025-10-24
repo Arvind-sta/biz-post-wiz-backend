@@ -53,7 +53,7 @@ def login_view(request):
         'email': user.email,
         'first_name': user.first_name,
         'last_name': user.last_name,
-        'business_name':profile[0][0].business_name
+        'business_name':profile[0].business_name
     }
 
     return success_response({
