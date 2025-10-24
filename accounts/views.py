@@ -36,7 +36,8 @@ def login_view(request):
 
     # Authenticate user
     user = authenticate(username=username, password=password)
-    profile = UserProfile.objects.get_or_create(user)
+    profile, created = UserProfile.objects.get_or_create(user=user)
+
     if user is None:
         return error_response('Invalid credentials', status=401)
 
@@ -53,7 +54,7 @@ def login_view(request):
         'email': user.email,
         'first_name': user.first_name,
         'last_name': user.last_name,
-        'business_name':profile[0].business_name
+        'business_name':profile.business_name
     }
 
     return success_response({
