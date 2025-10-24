@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure-+64sb$rtk*6d*o&y2e8oaj5*d#j+_m#@*z_b8^y)$v+okx!bw=
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ["*"]
 
 
 # Application definition
@@ -126,11 +126,6 @@ STATIC_URL = 'static/'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # CORS Settings for React frontend
-CORS_ALLOWED_ORIGINS = [
-    'http://localhost:3000',
-    'http://127.0.0.1:3000',
-    'http://65.21.252.99:8006'
-]
 
 CORS_ALLOW_CREDENTIALS = True
 
