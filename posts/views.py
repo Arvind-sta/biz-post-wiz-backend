@@ -1,4 +1,5 @@
 # posts/views.py
+import json
 
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
@@ -149,6 +150,8 @@ def generate_post_view(request):
     return success_response(post_data, message='Post generated successfully')
 
 
+
+
 @csrf_exempt
 @require_http_methods(["GET"])
 @token_required
@@ -161,7 +164,7 @@ def list_posts_view(request):
     posts_data = [{
         'id': post.id,
         'topic': post.topic,
-        'generated_content': post.generated_content,
+        'generated_content': json.loads(post.generated_content),
         'business_name': post.business_name,
         'status': post.status,
         'created_at': post.created_at.isoformat(),
