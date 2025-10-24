@@ -44,7 +44,7 @@ def generate_simple_image(prompt,topic):
     with open(os.path.join(temp_path, image_name), "wb") as f:
         f.write(image_bytes)
 
-    image_url = upload_image(os.path.join(temp_path, image_name),topic[:10])
+    image_url = upload_image(os.path.join(temp_path, image_name),topic[:10].replace(" ","-"))
     return image_url
 
 
