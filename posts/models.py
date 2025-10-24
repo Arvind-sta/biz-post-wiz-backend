@@ -35,6 +35,7 @@ class Post(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='generated')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    base64_image = models.TextField(default='')
 
     class Meta:
         db_table = 'posts'

@@ -8,6 +8,8 @@ from accounts.utils import (
     success_response,
     token_required
 )
+
+from .image_generation import generate_simple_image, generate_prompt_image
 from .models import UserProfile, Post
 from .text_generation import generate_social_post
 
@@ -103,7 +105,7 @@ def generate_post_view(request):
         return error_response('Invalid JSON data')
 
     topic = data.get('topic')
-    
+
     if not topic:
         return error_response('Topic is required')
 
@@ -115,7 +117,7 @@ def generate_post_view(request):
 
     # Generate post content (this is where you'd integrate AI/LLM)
     # For now, creating a template-based post
-    generated_content = generate_post_content(
+    generated_content, generated_image_url = generate_post_content(
         topic=topic,
         business_name=profile.business_name,
         business_info=profile.business_information,
@@ -130,7 +132,8 @@ def generate_post_view(request):
         generated_content=generated_content,
         business_name=profile.business_name,
         business_info=profile.business_information,
-        status='generated'
+        status='generated',
+        base64_image=generated_image_url
     )
 
     post_data = {
@@ -140,6 +143,7 @@ def generate_post_view(request):
         'business_name': post.business_name,
         'status': post.status,
         'created_at': post.created_at.isoformat(),
+        'image_url':generated_image_url
     }
 
     return success_response(post_data, message='Post generated successfully')
@@ -235,4 +239,6 @@ To integrate AI:
 3. Replace this function with actual AI generation
 """
     content = generate_social_post(business_name, business_info, topic)
-    return content
+    image_prompt = generate_prompt_image(content, topic)
+    image_url = generate_simple_image(image_prompt,topic)
+    return content, image_url
