@@ -164,7 +164,7 @@ def list_posts_view(request):
     posts_data = [{
         'id': post.id,
         'topic': post.topic,
-        'generated_content': json.loads(post.generated_content),
+        'generated_content': post.generated_content,
         'business_name': post.business_name,
         'status': post.status,
         'created_at': post.created_at.isoformat(),

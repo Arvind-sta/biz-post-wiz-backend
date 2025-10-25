@@ -36,13 +36,13 @@ def login_view(request):
 
     # Authenticate user
     user = authenticate(username=username, password=password)
-    profile, created = UserProfile.objects.get_or_create(user=user)
 
     if user is None:
         return error_response('Invalid credentials', status=401)
 
     if not user.is_active:
         return error_response('Account is disabled', status=403)
+    profile, created = UserProfile.objects.get_or_create(user=user, business_name='', business_information='', )
 
     # Create token
     token = create_token_for_user(user)
