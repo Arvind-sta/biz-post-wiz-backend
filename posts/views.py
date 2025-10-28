@@ -13,7 +13,7 @@ from accounts.utils import (
 from .image_generation import generate_simple_image, generate_prompt_image
 from .models import UserProfile, Post
 from .text_generation import generate_social_post
-
+from .email_service import send_welcome_email  # ✅ Add this importatthe top
 
 @csrf_exempt
 @require_http_methods(["POST"])
@@ -29,7 +29,7 @@ def create_profile_view(request):
     }
     """
     data = parse_json_body(request)
-
+    print(data)
     if not data:
         return error_response('Invalid JSON data')
 
@@ -39,7 +39,7 @@ def create_profile_view(request):
     if not business_name or not business_information:
         return error_response('Business name and information are required')
 
-    # Create or update profile
+    # ✅ Create or update profile
     profile, created = UserProfile.objects.update_or_create(
         user=request.user,
         defaults={
@@ -49,7 +49,24 @@ def create_profile_view(request):
             'target_audience': data.get('target_audience', ''),
         }
     )
+    print("profile created",profile.id)
+    # ✅ Send welcome email only if this is a new profile
+    if created:
+        print("📧 Sending welcome email...")
 
+        # Safely extract user info
+        user_email = getattr(request.user, "email", None)
+        user_name = getattr(request.user, "username", "User")
+
+        print("📨 To:", user_email)
+        print("👤 Username:", user_name)
+
+        if user_email:
+            send_welcome_email(user_email, user_name)
+        else:
+            print("⚠️ No email found for this user — skipping email send.")
+
+    # ✅ Prepare response
     profile_data = {
         'id': profile.id,
         'business_name': profile.business_name,
@@ -62,7 +79,6 @@ def create_profile_view(request):
 
     message = 'Profile created successfully' if created else 'Profile updated successfully'
     return success_response(profile_data, message=message)
-
 
 @csrf_exempt
 @require_http_methods(["GET"])
