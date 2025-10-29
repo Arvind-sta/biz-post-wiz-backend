@@ -14,6 +14,8 @@ from .image_generation import generate_simple_image, generate_prompt_image
 from .models import UserProfile, Post
 from .text_generation import generate_social_post
 from .email_service import send_welcome_email  # ✅ Add this importatthe top
+from django.core.mail import send_mail
+from django.conf import settings
 
 @csrf_exempt
 @require_http_methods(["POST"])
@@ -127,10 +129,20 @@ def generate_post_view(request):
         return error_response('Topic is required')
 
     # Get user profile
+    # Get user profile
     try:
         profile = UserProfile.objects.get(user=request.user)
     except UserProfile.DoesNotExist:
         return error_response('Profile not found. Please create a profile first.', status=404)
+
+# ✅ Check credits before allowing post generation
+    if profile.credits <= 0:
+        return error_response('You have no credits left. Please request more credits.', status=403)
+
+# ✅ Deduct 1 credit
+    profile.credits -= 1
+    profile.save()
+
 
     # Generate post content (this is where you'd integrate AI/LLM)
     # For now, creating a template-based post
@@ -160,7 +172,8 @@ def generate_post_view(request):
         'business_name': post.business_name,
         'status': post.status,
         'created_at': post.created_at.isoformat(),
-        'image_url':generated_image_url
+        'image_url':generated_image_url,
+        'remaining_credits': profile.credits  # ✅ Add this
     }
 
     return success_response(post_data, message='Post generated successfully')
@@ -261,3 +274,57 @@ To integrate AI:
     image_prompt = generate_prompt_image(content, topic)
     image_url = generate_simple_image(image_prompt,topic)
     return content, image_url
+
+#here(1)
+@csrf_exempt
+@require_http_methods(["PUT"])
+@token_required
+def update_user_credits_view(request, user_id):
+    """
+    Admin-only endpoint to update user credits manually.
+    Expected JSON: { "credits": 10 }
+    """
+    # Optional: only allow admin users
+    if not request.user.is_staff:
+        return error_response('Unauthorized. Admin access required.', status=403)
+
+    data = parse_json_body(request)
+    if not data or 'credits' not in data:
+        return error_response('Credits field required.')
+
+    try:
+        profile = UserProfile.objects.get(user__id=user_id)
+    except UserProfile.DoesNotExist:
+        return error_response('User profile not found.', status=404)
+
+    profile.credits = data['credits']
+    profile.save()
+
+    return success_response({'user_id': user_id, 'credits': profile.credits}, message='Credits updated successfully')
+
+
+# here(2)
+
+@csrf_exempt
+@require_http_methods(["POST"])
+@token_required
+def request_credits_view(request):
+    """
+    User requests more credits (notifies admin)
+    """
+    data = parse_json_body(request)
+    message = data.get('message', 'User requested more credits')
+
+    user = request.user
+    profile = user.profile
+
+    # Send email to admin
+    send_mail(
+        subject='Credit Request',
+        message=f'User: {user.username}\nEmail: {user.email}\nCredits left: {profile.credits}\nMessage: {message}',
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=['admin@yourapp.com'],  # Replace with your admin email
+        fail_silently=False,
+    )
+
+    return success_response({}, message='Your request has been sent to the admin.')
