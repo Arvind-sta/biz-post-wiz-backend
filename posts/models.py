@@ -10,6 +10,7 @@ class UserProfile(models.Model):
     business_information = models.TextField()
     industry = models.CharField(max_length=100, blank=True, null=True)
     target_audience = models.TextField(blank=True, null=True)
+    credits = models.IntegerField(default=5)  # ✅ Add this line
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

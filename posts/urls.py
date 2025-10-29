@@ -13,4 +13,8 @@ urlpatterns = [
     path('list/', views.list_posts_view, name='list_posts'),
     path('<int:post_id>/', views.get_post_view, name='get_post'),
     path('<int:post_id>/delete/', views.delete_post_view, name='delete_post'),
+
+    # ✅ for credits
+    path('admin/users/<int:user_id>/credits/', views.update_user_credits_view, name='update_user_credits'),
+    path('request-credits/', views.request_credits_view, name='request_credits'),
 ]
