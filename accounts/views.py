@@ -42,7 +42,7 @@ def login_view(request):
 
     if not user.is_active:
         return error_response('Account is disabled', status=403)
-    profile, created = UserProfile.objects.get_or_create(user=user, business_name='', business_information='', )
+    profile = UserProfile.objects.get(user=user)
 
     # Create token
     token = create_token_for_user(user)

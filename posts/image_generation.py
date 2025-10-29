@@ -25,6 +25,7 @@ def generate_prompt_image(content, topic):
 
 
 def generate_simple_image(prompt,topic):
+    return "https://res.cloudinary.com/dmzm7wpfu/image/upload/v1761378216/Thought-fo.png"
     # Prompt for the image
     prompt = prompt
 
