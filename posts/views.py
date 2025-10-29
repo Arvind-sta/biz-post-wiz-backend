@@ -1,5 +1,7 @@
 # posts/views.py
 import json
+from datetime import datetime
+import pytz
 
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
@@ -162,7 +164,8 @@ def generate_post_view(request):
         business_name=profile.business_name,
         business_info=profile.business_information,
         status='generated',
-        base64_image=generated_image_url
+        base64_image=generated_image_url,
+
     )
 
     post_data = {
@@ -179,7 +182,38 @@ def generate_post_view(request):
     return success_response(post_data, message='Post generated successfully')
 
 
+def format_post_data(post):
+    # Convert created_at to readable local time
+    utc_dt = datetime.fromisoformat(post["created_at"].replace("Z", "+00:00"))
+    local_tz = pytz.timezone("Asia/Kolkata")  # your preferred timezone
+    local_dt = utc_dt.astimezone(local_tz)
+    if post.get('image_url',"")=="url_test":
+        post['image_url'] = "https://res.cloudinary.com/dmzm7wpfu/image/upload/v1761378216/Thought-fo.png"
 
+    scheduled_date = local_dt.strftime("%d %b %Y")  # e.g., "25 Oct 2025"
+    scheduled_time = local_dt.strftime("%I:%M %p")  # e.g., "03:26 PM"
+
+    platform_posts = []
+    for platform, content in post["generated_content"].items():
+        temp_post_id = str(post["id"])
+        if platform=='instagram':
+            temp_post_id = str(post["id"]+1000000)
+        if platform=='facebook':
+            temp_post_id = str(post["id"]+2000000)
+        if platform=='linkedin':
+            temp_post_id = str(post["id"]+3000000)
+
+        platform_posts.append({
+            "id": temp_post_id,
+            "caption": content.get("caption", ""),
+            "imageUrl": post.get("image_url", ""),
+            "scheduledDate": scheduled_date,
+            "scheduledTime": scheduled_time,
+            "platform": platform,
+            "status": "Generated" if post.get("status") == "generated" else post.get("status")
+        })
+
+    return platform_posts
 
 @csrf_exempt
 @require_http_methods(["GET"])
@@ -188,6 +222,7 @@ def list_posts_view(request):
     """
     Get all posts for the authenticated user
     """
+
     posts = Post.objects.filter(user=request.user)
 
     posts_data = [{
@@ -198,8 +233,14 @@ def list_posts_view(request):
         'status': post.status,
         'created_at': post.created_at.isoformat(),
         'updated_at': post.updated_at.isoformat(),
+        'image_url':post.base64_image
     } for post in posts]
+    if request.GET.get('is_generate_content') == 'False':
 
+        formatted = []
+        for post in posts_data:
+            formatted.extend(format_post_data(post))
+        return success_response(formatted)
     return success_response(posts_data)
 
 

@@ -30,13 +30,15 @@ class Post(models.Model):
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='posts')
     topic = models.CharField(max_length=500)
-    generated_content = models.TextField()
+    generated_content = models.JSONField(default={})
     business_name = models.CharField(max_length=255)  # Stored at generation time
     business_info = models.TextField()  # Stored at generation time
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='generated')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     base64_image = models.TextField(default='')
+
+
 
     class Meta:
         db_table = 'posts'
