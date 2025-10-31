@@ -299,8 +299,8 @@ def generate_post_content(topic, business_name, business_info, industry, target_
 About {business_name}:
 {business_info}
 
-Industry: {industry or 'Various'}
-Target Audience: {target_audience or 'General'}
+Industry: {industry or 'Find on basis of Business Information'}
+Target Audience: {target_audience or 'Find on basis of Business Information'}
 
 ---
 
