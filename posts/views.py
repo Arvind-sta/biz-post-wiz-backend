@@ -13,11 +13,12 @@ from accounts.utils import (
 )
 
 from .image_generation import generate_simple_image, generate_prompt_image
-from .models import UserProfile, Post
+from .models import UserProfile, Post, Goal, Topic
 from .text_generation import generate_social_post
 from .email_service import send_welcome_email  # ✅ Add this importatthe top
 from django.core.mail import send_mail
 from django.conf import settings
+from .suggest_ideas import suggest_topics_for_user
 
 @csrf_exempt
 @require_http_methods(["POST"])
@@ -53,7 +54,7 @@ def create_profile_view(request):
             'target_audience': data.get('target_audience', ''),
         }
     )
-    print("profile created",profile.id)
+    print("profile created", profile.id)
     # ✅ Send welcome email only if this is a new profile
     if created:
         print("📧 Sending welcome email...")
@@ -83,6 +84,7 @@ def create_profile_view(request):
 
     message = 'Profile created successfully' if created else 'Profile updated successfully'
     return success_response(profile_data, message=message)
+
 
 @csrf_exempt
 @require_http_methods(["GET"])
@@ -137,14 +139,9 @@ def generate_post_view(request):
     except UserProfile.DoesNotExist:
         return error_response('Profile not found. Please create a profile first.', status=404)
 
-# ✅ Check credits before allowing post generation
+    # ✅ Check credits before allowing post generation
     if profile.credits <= 0:
         return error_response('You have no credits left. Please request more credits.', status=403)
-
-# ✅ Deduct 1 credit
-    profile.credits -= 1
-    profile.save()
-
 
     # Generate post content (this is where you'd integrate AI/LLM)
     # For now, creating a template-based post
@@ -155,7 +152,9 @@ def generate_post_view(request):
         industry=profile.industry,
         target_audience=profile.target_audience
     )
-
+    # ✅ Deduct 1 credit
+    profile.credits -= 1
+    profile.save()
     # Save the post
     post = Post.objects.create(
         user=request.user,
@@ -175,7 +174,7 @@ def generate_post_view(request):
         'business_name': post.business_name,
         'status': post.status,
         'created_at': post.created_at.isoformat(),
-        'image_url':generated_image_url,
+        'image_url': generated_image_url,
         'remaining_credits': profile.credits  # ✅ Add this
     }
 
@@ -187,7 +186,7 @@ def format_post_data(post):
     utc_dt = datetime.fromisoformat(post["created_at"].replace("Z", "+00:00"))
     local_tz = pytz.timezone("Asia/Kolkata")  # your preferred timezone
     local_dt = utc_dt.astimezone(local_tz)
-    if post.get('image_url',"")=="url_test":
+    if post.get('image_url', "") == "url_test":
         post['image_url'] = "https://res.cloudinary.com/dmzm7wpfu/image/upload/v1761378216/Thought-fo.png"
 
     scheduled_date = local_dt.strftime("%d %b %Y")  # e.g., "25 Oct 2025"
@@ -196,12 +195,12 @@ def format_post_data(post):
     platform_posts = []
     for platform, content in post["generated_content"].items():
         temp_post_id = str(post["id"])
-        if platform=='instagram':
-            temp_post_id = str(post["id"]+1000000)
-        if platform=='facebook':
-            temp_post_id = str(post["id"]+2000000)
-        if platform=='linkedin':
-            temp_post_id = str(post["id"]+3000000)
+        if platform == 'instagram':
+            temp_post_id = str(post["id"] + 1000000)
+        if platform == 'facebook':
+            temp_post_id = str(post["id"] + 2000000)
+        if platform == 'linkedin':
+            temp_post_id = str(post["id"] + 3000000)
 
         platform_posts.append({
             "id": temp_post_id,
@@ -214,6 +213,7 @@ def format_post_data(post):
         })
 
     return platform_posts
+
 
 @csrf_exempt
 @require_http_methods(["GET"])
@@ -233,7 +233,7 @@ def list_posts_view(request):
         'status': post.status,
         'created_at': post.created_at.isoformat(),
         'updated_at': post.updated_at.isoformat(),
-        'image_url':post.base64_image
+        'image_url': post.base64_image
     } for post in posts]
     if request.GET.get('is_generate_content') == 'False':
 
@@ -313,10 +313,11 @@ To integrate AI:
 """
     content = generate_social_post(business_name, business_info, topic)
     image_prompt = generate_prompt_image(content, topic)
-    image_url = generate_simple_image(image_prompt,topic)
+    image_url = generate_simple_image(image_prompt, topic)
     return content, image_url
 
-#here(1)
+
+# here(1)
 @csrf_exempt
 @require_http_methods(["PUT"])
 @token_required
@@ -369,3 +370,51 @@ def request_credits_view(request):
     )
 
     return success_response({}, message='Your request has been sent to the admin.')
+
+
+@csrf_exempt
+@require_http_methods(["GET"])
+@token_required
+def user_credits(request):
+    """
+    Get available user credits
+    """
+
+    credits = request.user.profile.credits
+    return success_response({"credits": credits})
+
+
+@csrf_exempt
+@require_http_methods(["GET"])
+@token_required
+def get_suggestions_user(request):
+    """
+    Get daily suggestions for users and store in the database as well
+    """
+    print(request)
+    goals = Goal.objects.filter(user=request.user)
+    if goals:
+        available_goals = {"goals":[]}
+        for goal in goals.all():
+
+            topic = Topic.objects.filter(goal=goal).all()
+            topics = [t.topic_text for t in topic]
+            available_goals['goals'].append({
+                "goal": goal.goal_text,
+                "topics": topics
+            })
+            print(topic)
+        return success_response(available_goals)
+    business_name = request.user.profile.business_name
+    business_info = request.user.profile.business_information
+    suggested_goals = suggest_topics_for_user({"business_name":business_name,"business_info":business_info})
+    for goal in suggested_goals["data"]["goals"]:
+        goal_data = Goal(user=request.user,goal_text=goal['goal'])
+        goal_data.save()
+
+        for topic in goal["topics"]:
+            topic = Topic(goal=goal_data,topic_text=topic)
+            topic.save()
+            # print(topic)
+
+    return success_response(suggested_goals['data'])

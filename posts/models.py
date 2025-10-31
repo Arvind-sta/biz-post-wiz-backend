@@ -20,6 +20,21 @@ class UserProfile(models.Model):
     def __str__(self):
         return f"{self.user.username} - {self.business_name}"
 
+class Goal(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="goals")
+    goal_text = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.goal_text
+
+
+class Topic(models.Model):
+    goal = models.ForeignKey(Goal, on_delete=models.CASCADE, related_name="topics")
+    topic_text = models.CharField(max_length=255)
+
+    def __str__(self):
+        return self.topic_text
 
 class Post(models.Model):
     STATUS_CHOICES = [
@@ -37,8 +52,10 @@ class Post(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     base64_image = models.TextField(default='')
-
-
+    # NEW: Optional references
+    goal = models.ForeignKey(Goal, on_delete=models.SET_NULL, null=True, blank=True, related_name='posts')
+    topic_ref = models.ForeignKey(Topic, on_delete=models.SET_NULL, null=True, blank=True, related_name='posts')
+    is_ten_day = models.BooleanField(blank=True, null=True)
 
     class Meta:
         db_table = 'posts'
@@ -46,3 +63,7 @@ class Post(models.Model):
 
     def __str__(self):
         return f"{self.user.username} - {self.topic[:50]}"
+
+
+
+

@@ -17,4 +17,6 @@ urlpatterns = [
     # ✅ for credits
     path('admin/users/<int:user_id>/credits/', views.update_user_credits_view, name='update_user_credits'),
     path('request-credits/', views.request_credits_view, name='request_credits'),
+    path('get-user-credits',views.user_credits,name='get-user-credits'),
+    path('suggestions',views.get_suggestions_user,name='suggestions'),
 ]
