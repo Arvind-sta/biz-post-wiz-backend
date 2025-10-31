@@ -75,7 +75,7 @@ def register_view(request):
     if not data:
         return error_response('Invalid JSON data')
 
-    username = data.get('username')
+    username = data.get('email')
     email = data.get('email')
     password = data.get('password')
 
@@ -84,10 +84,9 @@ def register_view(request):
 
     # Check if user exists
     if User.objects.filter(username=username).exists():
-        return error_response('Username already exists')
+        return error_response({"message":'Email already exists'})
 
-    if User.objects.filter(email=email).exists():
-        return error_response('Email already exists')
+
 
     # Create user
     user = User.objects.create_user(
