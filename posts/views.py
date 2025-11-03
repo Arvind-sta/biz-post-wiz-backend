@@ -444,20 +444,29 @@ def get_suggestions_user(request):
     """
     Get daily suggestions for users and store in the database as well
     """
-    print(request)
+    # print(request)
+    try:
+        profile = UserProfile.objects.get(user=request.user)
+    except UserProfile.DoesNotExist:
+        return error_response('Profile not found. Please create a profile first.', status=404)
     goals = Goal.objects.filter(user=request.user)
-    if goals:
-        available_goals = {"goals":[]}
-        for goal in goals.all():
+    try:
+        generate_new = request.GET['generate']
+    except:
+        generate_new = None
+    if not generate_new:
+        if goals:
+            available_goals = {"goals":[]}
+            for goal in goals.all():
 
-            topic = Topic.objects.filter(goal=goal).all()
-            topics = [t.topic_text for t in topic]
-            available_goals['goals'].append({
-                "goal": goal.goal_text,
-                "topics": topics
-            })
-            print(topic)
-        return success_response(available_goals)
+                topic = Topic.objects.filter(goal=goal).all()
+                topics = [t.topic_text for t in topic]
+                available_goals['goals'].append({
+                    "goal": goal.goal_text,
+                    "topics": topics
+                })
+                print(topic)
+            return success_response(available_goals)
     business_name = request.user.profile.business_name
     business_info = request.user.profile.business_information
     suggested_goals = suggest_topics_for_user({"business_name":business_name,"business_info":business_info})
@@ -469,5 +478,6 @@ def get_suggestions_user(request):
             topic = Topic(goal=goal_data,topic_text=topic)
             topic.save()
             # print(topic)
-
+    profile.credits -= 1
+    profile.save()
     return success_response(suggested_goals['data'])

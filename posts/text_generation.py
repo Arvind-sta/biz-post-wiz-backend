@@ -70,11 +70,6 @@ Rules:
 - Avoid repeating the same caption across platforms; tailor each to its strategy.
 - Hashtags should match the platform norms (e.g., more hashtags for Instagram, fewer for LinkedIn).
 """
-
-
-    if not is_tech:
-        prompt += "\n⚠️ Note: Skip LinkedIn post for non-tech businesses."
-
     response = client.chat.completions.create(
         model="gpt-4o-mini",
         messages=[{"role": "user", "content": prompt}],
