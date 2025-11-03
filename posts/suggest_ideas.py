@@ -91,7 +91,10 @@ def suggest_topics_for_user(user):
                 {"role": "user", "content": query},
             ],
         )
-        content_json = json.loads(response.choices[0].message.content)
+        try:
+            content_json = json.loads(response.choices[0].message.content)
+        except:
+            content_json = json.loads(response.choices[0].message.content[7:-3])
 
         return content_json
     except Exception as e:
