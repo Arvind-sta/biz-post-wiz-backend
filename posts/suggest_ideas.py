@@ -1,6 +1,8 @@
 # posts/_suggest.py
 import json
 import os
+import re
+
 from django.conf import settings
 from perplexity import Perplexity
 import logging
@@ -71,7 +73,24 @@ def extract_ideas(text: str):
     for ln in lines:
         cleaned.append(ln.lstrip("0123456789.)- ").strip())
     return [c for c in cleaned if len(c) > 3]
+def parse_json_safely(text: str):
+    """
+    Cleans and parses JSON reliably, even if wrapped in code fences or text.
+    """
+    # Extract JSON part using regex (handles markdown fences, extra text, etc.)
+    json_match = re.search(r'\{.*\}', text, re.DOTALL)
+    if not json_match:
+        raise ValueError("No JSON object found in response.")
+    cleaned_text = json_match.group(0)
 
+    # Try loading JSON safely
+    try:
+        return json.loads(cleaned_text)
+    except json.JSONDecodeError as e:
+        # Try minor repairs if commas or quotes are missing
+        print(f"JSON decode error: {e}")
+        repaired = cleaned_text.replace("'", '"')
+        return json.loads(repaired)
 
 def suggest_topics_for_user(user):
     """
@@ -88,15 +107,13 @@ def suggest_topics_for_user(user):
             model=PERPLEXITY_MODEL,
             messages=[
                 {"role": "system", "content": "You are a creative social media strategist."},
-                {"role": "user", "content": query},
+                {"role": "user", "content": f"{query}\n\nReturn only valid JSON."},
             ],
         )
-        try:
-            content_json = json.loads(response.choices[0].message.content)
-        except:
-            content_json = json.loads(response.choices[0].message.content[7:-3])
+        raw_content = response.choices[0].message.content
+        return parse_json_safely(raw_content)
 
-        return content_json
+        # return content_json
     except Exception as e:
         # logger.exception("Perplexity API failed")
         return ["Boost your business visibility online.",
