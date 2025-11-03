@@ -7,6 +7,7 @@ urlpatterns = [
     # Profile endpoints
     path('profile/create/', views.create_profile_view, name='create_profile'),
     path('profile/', views.get_profile_view, name='get_profile'),
+    path('profile/update/', views.update_profile_view, name='update_profile'),
 
     # Post endpoints
     path('generate/', views.generate_post_view, name='generate_post'),
