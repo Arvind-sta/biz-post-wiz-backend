@@ -135,3 +135,8 @@ JWT_SECRET_KEY = SECRET_KEY
 JWT_ALGORITHM = 'HS256'
 JWT_ACCESS_TOKEN_LIFETIME = timedelta(hours=1)
 JWT_REFRESH_TOKEN_LIFETIME = timedelta(days=7)
+
+CSRF_TRUSTED_ORIGINS = [
+    "https://api-bizpostwiz.codegrameen.com",
+
+]
