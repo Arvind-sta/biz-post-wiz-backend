@@ -85,6 +85,59 @@ def create_profile_view(request):
     message = 'Profile created successfully' if created else 'Profile updated successfully'
     return success_response(profile_data, message=message)
 
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_http_methods
+
+@csrf_exempt
+@require_http_methods(["PATCH"])
+@token_required
+def update_profile_view(request):
+    """
+    Partially update user profile.
+    Expected JSON (only fields to be updated):
+    {
+        "business_name": "New Name",
+        "business_information": "Updated info",
+        "industry": "New Industry",
+        "target_audience": "New Audience"
+    }
+    """
+    data = parse_json_body(request)
+    if not data:
+        return error_response('Invalid JSON data')
+
+    try:
+        profile = UserProfile.objects.get(user=request.user)
+    except UserProfile.DoesNotExist:
+        return error_response('Profile not found', status=404)
+
+    # ✅ Update only fields that are provided
+    allowed_fields = ["business_name", "business_information", "industry", "target_audience"]
+    updated_fields = []
+
+    for field in allowed_fields:
+        if field in data:
+            setattr(profile, field, data[field])
+            updated_fields.append(field)
+
+    if not updated_fields:
+        return error_response('No valid fields provided for update')
+
+    profile.save(update_fields=updated_fields + ['updated_at'])
+
+    profile_data = {
+        'id': profile.id,
+        'business_name': profile.business_name,
+        'business_information': profile.business_information,
+        'industry': profile.industry,
+        'target_audience': profile.target_audience,
+        'created_at': profile.created_at.isoformat(),
+        'updated_at': profile.updated_at.isoformat(),
+    }
+
+    return success_response(profile_data, message='Profile updated successfully')
+
+
 
 @csrf_exempt
 @require_http_methods(["GET"])
