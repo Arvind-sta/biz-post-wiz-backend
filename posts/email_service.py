@@ -5,6 +5,13 @@ from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 
 load_dotenv()  # ✅ Load credentials from .env file
+from background_task import background
+
+
+@background(schedule=0)
+def send_welcome_email_task(email, name):
+    send_welcome_email(email, name)
+
 
 def send_welcome_email(to_email, username):
     sender_email = os.getenv("EMAIL_HOST_USER")
@@ -28,19 +35,17 @@ def send_welcome_email(to_email, username):
     try:
         with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
             server.login(sender_email, sender_password)
-            server.sendmail(sender_email, to_email, msg.as_string())
+            print(server.sendmail(sender_email, to_email, msg.as_string()))
 
-        print("✅ Email sent successfully!")
+            # print("✅ Email sent successfully!")
 
     except Exception as e:
         print(f"❌ Error sending email: {e}")
 
+# if __name__ == "__main__":
 
-#if __name__ == "__main__":
+# test_email = "arvendraprajapati67@gmail.com"
+# test_name = "Arvind"
 
-    #test_email = "arvendraprajapati67@gmail.com"
-    #test_name = "Arvind"
-
-    #print("🚀 Testing email send...")
-    #send_welcome_email(test_email, test_name)
-
+# print("🚀 Testing email send...")
+# send_welcome_email(test_email, test_name)

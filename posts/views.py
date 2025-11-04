@@ -15,7 +15,7 @@ from accounts.utils import (
 from .image_generation import generate_simple_image, generate_prompt_image
 from .models import UserProfile, Post, Goal, Topic
 from .text_generation import generate_social_post
-from .email_service import send_welcome_email  # ✅ Add this importatthe top
+from .email_service import  send_welcome_email_task  # ✅ Add this importatthe top
 from django.core.mail import send_mail
 from django.conf import settings
 from .suggest_ideas import suggest_topics_for_user
@@ -67,7 +67,7 @@ def create_profile_view(request):
         print("👤 Username:", user_name)
 
         if user_email:
-            send_welcome_email(user_email, user_name)
+            send_welcome_email_task(user_email, user_name)
         else:
             print("⚠️ No email found for this user — skipping email send.")
 
