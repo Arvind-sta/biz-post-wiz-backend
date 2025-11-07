@@ -9,6 +9,9 @@ urlpatterns = [
     path('profile/', views.get_profile_view, name='get_profile'),
     path('profile/update/', views.update_profile_view, name='update_profile'),
 
+    # ✅ Logo Upload Endpoint
+    path('profile/logo/upload/', views.upload_logo_view, name='upload_logo'),
+
     # Post endpoints
     path('generate/', views.generate_post_view, name='generate_post'),
     path('list/', views.list_posts_view, name='list_posts'),

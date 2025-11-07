@@ -54,7 +54,8 @@ def login_view(request):
         'email': user.email,
         'first_name': user.first_name,
         'last_name': user.last_name,
-        'business_name':profile.business_name
+        'business_name':profile.business_name,
+        'address': profile.address,
     }
 
     return success_response({
@@ -78,6 +79,7 @@ def register_view(request):
     username = data.get('email')
     email = data.get('email')
     password = data.get('password')
+    address = data.get('address', '')   # ✅ NEW
 
     if not all([username, email, password]):
         return error_response('Username, email, and password are required')
@@ -106,6 +108,7 @@ def register_view(request):
         'email': user.email,
         'first_name': user.first_name,
         'last_name': user.last_name,
+        'address': address, 
     }
 
     return success_response({

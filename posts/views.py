@@ -586,3 +586,32 @@ def onboarding_chatbot_view(request):
         "response": bot_reply,
         "data": extracted_json
     })
+
+
+
+from .models import UserProfile
+from .logo_upload import upload_logo
+
+@csrf_exempt
+@require_http_methods(["POST"])
+@token_required
+def upload_logo_view(request):
+    file = request.FILES.get("logo")
+
+    if not file:
+        return error_response("Please upload a file named 'logo'")
+
+    if file.content_type != "image/png":
+        return error_response("Only PNG files are allowed")
+
+    url = upload_logo(file)
+
+    try:
+        profile = UserProfile.objects.get(user=request.user)
+    except UserProfile.DoesNotExist:
+        return error_response("Please complete your profile first before uploading logo.")
+
+    profile.logo_url = url
+    profile.save()
+
+    return success_response({"logo_url": url}, message="Logo uploaded successfully")
