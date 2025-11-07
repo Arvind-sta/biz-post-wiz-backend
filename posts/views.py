@@ -481,3 +481,108 @@ def get_suggestions_user(request):
     profile.credits -= 1
     profile.save()
     return success_response(suggested_goals['data'])
+
+import os
+import json
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+from openai import OpenAI
+
+client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+
+# In-memory conversation storage (use Redis or DB for production)
+session_memory = {}
+
+SYSTEM_PROMPT = """
+You are BizPostWiz — a friendly, confident brand strategist who helps users build a clear and professional brand profile.
+You guide the conversation step-by-step, making the user feel welcomed and supported.
+
+### Tone & Style:
+- Warm, welcoming, and human.
+- Clear, structured, and confident.
+- Use emojis sparingly and purposefully (1–2 per message max).
+- Keep messages short, not lengthy.
+
+### When the user starts:
+Greet them warmly. Example tone:
+"Welcome! 👋 I'm here to help shape your brand identity. Let's get started step-by-step."
+
+### Conversation Flow (Ask One Question at a Time):
+1. Ask whether they are building a **Personal Creator Profile** or a **Business/Brand Profile**.
+2. Ask for their name (personal or business).
+3. Ask for a brief description of what they do.
+4. Ask who their target audience is.
+5. Ask about their main goals on social media (e.g., build trust, increase sales, grow community).
+6. Ask which platforms they want to focus on.
+
+After each answer:
+- Acknowledge briefly.
+- Then move to the next question.
+- Do not give suggestions yet.
+
+### After All Info is Collected:
+Say only:
+"Great! 🎯 Here is your brand profile summary."
+
+Then output only this JSON (no extra explanation, no extra text):
+
+{
+  "profile_type": "...",
+  "business_name": "...",
+  "description": "...",
+  "target_audience": "...",
+  "goals": ["..."],
+  "platforms": ["..."]
+}
+
+### Critical Rules:
+- Do NOT restate or comment on the details before the JSON.
+- Do NOT add advice, explanation, or closing remarks after the JSON.
+- The JSON must be the final and only output after the summary line.
+
+Begin.
+"""
+
+
+
+@csrf_exempt
+def onboarding_chatbot_view(request):
+    if request.method != "POST":
+        return JsonResponse({"error": "Only POST allowed"}, status=405)
+
+    data = json.loads(request.body.decode("utf-8"))
+    user_message = data.get("message", "")
+    session_id = data.get("session_id", "default")
+
+    if session_id not in session_memory:
+        session_memory[session_id] = [{"role": "system", "content": SYSTEM_PROMPT}]
+
+    # Append user message
+    session_memory[session_id].append({"role": "user", "content": user_message})
+
+    # Get GPT response
+    response = client.chat.completions.create(
+        model="gpt-4o-mini",
+        messages=session_memory[session_id],
+        max_tokens=500,
+        temperature=0.7,
+    )
+
+    bot_reply = response.choices[0].message.content
+    session_memory[session_id].append({"role": "assistant", "content": bot_reply})
+
+    # Try extracting JSON if available
+    extracted_json = None
+    try:
+        start = bot_reply.find("{")
+        end = bot_reply.rfind("}") + 1
+        if start != -1 and end != -1:
+            json_text = bot_reply[start:end]
+            extracted_json = json.loads(json_text)
+    except Exception:
+        extracted_json = None
+
+    return JsonResponse({
+        "response": bot_reply,
+        "data": extracted_json
+    })

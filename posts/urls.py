@@ -20,4 +20,6 @@ urlpatterns = [
     path('request-credits/', views.request_credits_view, name='request_credits'),
     path('get-user-credits',views.user_credits,name='get-user-credits'),
     path('suggestions',views.get_suggestions_user,name='suggestions'),
+    path("chatbot/", views.onboarding_chatbot_view, name="onboarding_chatbot"),
+
 ]
