@@ -11,6 +11,8 @@ from accounts.utils import (
     success_response,
     token_required
 )
+from .carousel_img_gen import generate_carousel_images
+
 
 from .image_generation import generate_simple_image, generate_prompt_image
 from .models import UserProfile, Post, Goal, Topic
@@ -615,3 +617,79 @@ def upload_logo_view(request):
     profile.save()
 
     return success_response({"logo_url": url}, message="Logo uploaded successfully")
+
+
+# --- add near your other imports ---
+from .carousel_img_gen import generate_carousel_images
+
+@csrf_exempt
+@require_http_methods(["POST"])
+@token_required
+def generate_carousel_post_view(request):
+    """
+    Generate a carousel post:
+    - platform-specific captions/hashtags (Instagram, Facebook, LinkedIn)
+    - four image slide URLs
+    Body: { "topic": "..." }
+    """
+    data = parse_json_body(request)
+    if not data:
+        return error_response('Invalid JSON data')
+
+    topic = data.get('topic')
+    if not topic:
+        return error_response('Topic is required')
+
+    # get profile
+    try:
+        profile = UserProfile.objects.get(user=request.user)
+    except UserProfile.DoesNotExist:
+        return error_response('Profile not found. Please create a profile first.', status=404)
+
+    # check credits
+    if profile.credits <= 0:
+        return error_response('You have no credits left. Please request more credits.', status=403)
+
+    # 1) platform-specific content (captions, hashtags, image_prompt)
+    generated_content = generate_social_post(
+        business_name=profile.business_name,
+        business_info=profile.business_information,
+        topic=topic
+    )
+
+    # 2) four carousel images
+    try:
+        image_urls = generate_carousel_images(topic)  # returns list of 4 urls
+    except Exception as e:
+        return error_response(f"Image generation failed: {str(e)}", status=500)
+
+    if not image_urls or len(image_urls) < 4:
+        return error_response("Expected 4 images but got fewer.", status=500)
+
+    # deduct credit
+    profile.credits -= 1
+    profile.save()
+
+    # save a Post (store first image so you don't need a migration)
+    post = Post.objects.create(
+        user=request.user,
+        topic=topic,
+        generated_content=generated_content,
+        business_name=profile.business_name,
+        business_info=profile.business_information,
+        status='generated',
+        base64_image=image_urls[0],  # keep first image in existing field
+    )
+
+    post_data = {
+        'id': post.id,
+        'topic': post.topic,
+        'generated_content': post.generated_content,  # has captions/hashtags/image_prompt per platform
+        'business_name': post.business_name,
+        'status': post.status,
+        'created_at': post.created_at.isoformat(),
+        'image_urls': image_urls,                     # ← all 4 urls here
+        'remaining_credits': profile.credits
+    }
+
+    return success_response(post_data, message='Post generated successfully')
