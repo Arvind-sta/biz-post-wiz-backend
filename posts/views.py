@@ -132,20 +132,31 @@ def create_profile_view(request):
 
 
 @csrf_exempt
-@require_http_methods(["PATCH"])
+@require_http_methods(["POST"])
 @token_required
 def update_profile_view(request):
-    """Partially update user profile"""
-    data = parse_json_body(request)
-    if not data:
-        return error_response('Invalid JSON data')
+    """Create or update user profile with address and logo"""
+
+    # Support both JSON and multipart/form-data (for logo upload)
+    if request.content_type.startswith("application/json"):
+        data = parse_json_body(request)
+        logo_file = None
+    else:
+        data = request.POST
+        logo_file = request.FILES.get("logo")
+
+    if not data and not logo_file:
+        return error_response('No data provided')
 
     try:
         profile = UserProfile.objects.get(user=request.user)
+        created = False
     except UserProfile.DoesNotExist:
-        return error_response('Profile not found', status=404)
+        profile = UserProfile(user=request.user)
+        created = True
 
-    allowed_fields = ["business_name", "business_information", "industry", "target_audience"]
+    # Allowed fields to update
+    allowed_fields = ["business_name", "business_information", "industry", "target_audience", "address"]
     updated_fields = []
 
     for field in allowed_fields:
@@ -153,10 +164,18 @@ def update_profile_view(request):
             setattr(profile, field, data[field])
             updated_fields.append(field)
 
-    if not updated_fields:
-        return error_response('No valid fields provided for update')
+    # Handle logo upload
+    if logo_file:
+        logo_url = upload_logo(logo_file)
+        profile.logo_url = logo_url
+        updated_fields.append("logo_url")
 
-    profile.save(update_fields=updated_fields + ['updated_at'])
+    # Save profile
+    if created:
+        profile.save()
+    else:
+        if updated_fields:
+            profile.save(update_fields=updated_fields + ['updated_at'])
 
     profile_data = {
         'id': profile.id,
@@ -164,12 +183,15 @@ def update_profile_view(request):
         'business_information': profile.business_information,
         'industry': profile.industry,
         'target_audience': profile.target_audience,
+        'address': profile.address,
+        'logo_url': profile.logo_url,
+        'credits': profile.credits,
         'created_at': profile.created_at.isoformat(),
         'updated_at': profile.updated_at.isoformat(),
     }
 
-    return success_response(profile_data, message='Profile updated successfully')
-
+    message = 'Profile created successfully' if created else 'Profile updated successfully'
+    return success_response(profile_data, message=message)
 
 @csrf_exempt
 @require_http_methods(["GET"])
@@ -184,6 +206,9 @@ def get_profile_view(request):
             'business_information': profile.business_information,
             'industry': profile.industry,
             'target_audience': profile.target_audience,
+            'address': profile.address,
+            'logo_url': profile.logo_url,
+            'credits': profile.credits,
             'created_at': profile.created_at.isoformat(),
             'updated_at': profile.updated_at.isoformat(),
         }
@@ -541,6 +566,7 @@ def generate_carousel_post_view(request):
         return error_response('Topic is required')
 
     topic = data['topic']
+    language = data.get('language', 'english').lower()
 
     try:
         profile = UserProfile.objects.get(user=request.user)
@@ -553,7 +579,8 @@ def generate_carousel_post_view(request):
     generated_content = generate_social_post(
         business_name=profile.business_name,
         business_info=profile.business_information,
-        topic=topic
+        topic=topic,
+        language = language
     )
 
     try:
