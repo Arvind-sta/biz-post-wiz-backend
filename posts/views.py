@@ -219,7 +219,7 @@ def get_profile_view(request):
 
 # ==================== POST VIEWS ====================
 
-def generate_post_content(topic, business_name, business_info, industry, target_audience, language='english'):
+def generate_post_content(topic, business_name, business_info, industry, target_audience, language='english', address='', logo_url='' ):
     """Generate post content and image URL"""
     content = generate_social_post(
         business_name=business_name,
@@ -229,7 +229,7 @@ def generate_post_content(topic, business_name, business_info, industry, target_
     )
 
     image_prompt = generate_prompt_image(content, topic)
-    image_url = generate_simple_image(image_prompt, topic)
+    image_url = generate_simple_image(image_prompt, topic,logo_url,address)
 
     return content, image_url
 
@@ -260,7 +260,10 @@ def generate_post_view(request):
         profile.business_information,
         profile.industry,
         profile.target_audience,
-        language=language
+        language=language,
+        address= profile.address,
+        logo_url=profile.logo_url
+
     )
 
 
