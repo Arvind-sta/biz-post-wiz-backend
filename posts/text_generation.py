@@ -10,11 +10,10 @@ client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
 def generate_social_post(business_name, business_info, topic, language='english'):
     """
-    Generates social media posts for Instagram, Facebook, and LinkedIn
-    in 'english', 'hindi', or 'hinglish'.
+    Generates platform-wise social media posts
+    AND returns total tokens used as token_text.
     """
 
-    # Validate language
     language = language.lower()
     if language not in ['english', 'hindi', 'hinglish']:
         language = 'english'
@@ -29,26 +28,11 @@ Create platform-specific social media posts for:
 
 Generate the content in **{language}**.
 
-Before writing, understand that each platform serves a different business goal and audience:
+1. Instagram → short, visual, engaging
+2. Facebook  → conversational, story-style
+3. LinkedIn  → professional, insight-driven
 
-1. Instagram
-   - Goal: Brand awareness, emotional connection
-   - Tone: Short, visual, engaging
-   - CTA: “Tag a friend”, “Share this tip”, etc.
-
-2. Facebook
-   - Goal: Community engagement & conversations
-   - Tone: Friendly, conversational
-   - CTA: “Tell us your thoughts”, “Comment below”, etc.
-
-3. LinkedIn
-   - Goal: Authority, professionalism, insights
-   - Tone: Expert, thought-leadership style
-   - CTA: “Share your opinion”, “Let’s collaborate”.
-
-Generate platform-tailored content.
-
-Output ONLY this JSON:
+Return ONLY this JSON:
 {{
     "instagram": {{
         "caption": "...",
@@ -68,36 +52,59 @@ Output ONLY this JSON:
 }}
 """
 
+    # Call OpenAI API
     response = client.chat.completions.create(
         model="gpt-4o-mini",
         messages=[{"role": "user", "content": prompt}],
         response_format={"type": "json_object"}
     )
 
-    return json.loads(response.choices[0].message.content)
+    # JSON output
+    result_json = json.loads(response.choices[0].message.content)
+
+    # ✅ Total tokens used
+    token_text = response.usage.total_tokens
+
+    return result_json, token_text
 
 
 
-# ============================================================
-# ✅ ADD THIS FUNCTION — This is the missing part you asked for
-# ============================================================
+# ======================================================
+# Wrapper function (unchanged, but now passes token_text)
+# ======================================================
 
-def generate_post_content(topic, business_name, business_info, industry, target_audience, language='english'):
-    """
-    Wrapper that:
-    - Calls generate_social_post()
-    - Retrieves image prompt
-    - Returns full content + image prompt
-    """
-
-    result = generate_social_post(
-        business_name=business_name,
-        business_info=business_info,
-        topic=topic,
-        language=language
-    )
-
-    # We keep using Instagram's image prompt
-    image_prompt = result["instagram"]["image_prompt"]
-
-    return result, image_prompt
+# def generate_post_content(topic, business_name, business_info, industry, target_audience, language='english'):
+#     """
+#     Generates social post content and retrieves Instagram image prompt.
+#     Handles API errors and JSON parsing issues gracefully.
+#     Returns:
+#       - result (dict): platform-specific post content
+#       - image_prompt (str): prompt for generating images
+#       - token_text (int): total tokens used (or 0 if error)
+#     """
+#     try:
+#         result, token_text = generate_social_post(
+#             business_name=business_name,
+#             business_info=business_info,
+#             topic=topic,
+#             language=language
+#         )
+#     except Exception as e:
+#         # Catch API errors
+#         print(f"Error generating social post: {e}")
+#         result = {
+#             "instagram": {"caption": "", "hashtags": "", "image_prompt": ""},
+#             "facebook": {"caption": "", "hashtags": "", "image_prompt": ""},
+#             "linkedin": {"caption": "", "hashtags": "", "image_prompt": ""}
+#         }
+#         token_text = 0
+#
+#     # Ensure we have a valid Instagram image prompt
+#     image_prompt = ""
+#     try:
+#         image_prompt = result.get("instagram", {}).get("image_prompt", "")
+#     except Exception:
+#         image_prompt = ""
+#
+#     return result, image_prompt, token_text
+#

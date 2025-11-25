@@ -65,7 +65,9 @@ def generate_simple_image(prompt, topic,logo_path_url,address):
         file_path,
         topic[:10].replace(" ", "-")
     )
-    return image_url
+
+    token_image = result.usage.total_tokens
+    return image_url, token_image
 
 
 # def add_logo_to_image(base_file_path, logo_url=None):

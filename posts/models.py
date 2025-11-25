@@ -56,6 +56,9 @@ class Post(models.Model):
     base64_image = models.TextField(default='')
     language = models.CharField(max_length=20, default="english")
 
+    token_text = models.TextField(blank=True, null=True)
+    token_image = models.TextField(blank=True, null=True)
+
     # NEW: Optional references
     goal = models.ForeignKey(Goal, on_delete=models.SET_NULL, null=True, blank=True, related_name='posts')
     topic_ref = models.ForeignKey(Topic, on_delete=models.SET_NULL, null=True, blank=True, related_name='posts')

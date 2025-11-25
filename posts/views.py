@@ -221,7 +221,7 @@ def get_profile_view(request):
 
 def generate_post_content(topic, business_name, business_info, industry, target_audience, language='english', address='', logo_url='' ):
     """Generate post content and image URL"""
-    content = generate_social_post(
+    content,token_text = generate_social_post(
         business_name=business_name,
         business_info=business_info,
         topic=topic,
@@ -229,9 +229,9 @@ def generate_post_content(topic, business_name, business_info, industry, target_
     )
 
     image_prompt = generate_prompt_image(content, topic)
-    image_url = generate_simple_image(image_prompt, topic,logo_url,address)
+    image_url, token_image = generate_simple_image(image_prompt, topic,logo_url,address)
 
-    return content, image_url
+    return content, image_url,token_text,token_image
 
 
 @csrf_exempt
@@ -254,7 +254,7 @@ def generate_post_view(request):
     if profile.credits <= 0:
         return error_response('You have no credits left. Please request more credits.', status=403)
 
-    generated_content, generated_image_url = generate_post_content(
+    generated_content, generated_image_url ,token_text ,token_image = generate_post_content(
         topic,
         profile.business_name,
         profile.business_information,
@@ -279,6 +279,9 @@ def generate_post_view(request):
         business_info=profile.business_information,
         status='generated',
         base64_image=generated_image_url,
+        token_text=token_text,
+        token_image=token_image,
+
     )
 
     post_data = {
