@@ -7,14 +7,18 @@ from dotenv import load_dotenv
 load_dotenv()
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
-def generate_social_post(business_name, business_info, topic):
-    """
-    Generates social media posts for Instagram, Facebook, and LinkedIn.
-    If not tech-related, only Instagram and Facebook posts are created.
-    """
-    is_tech = "tech" in business_info.lower() or "technology" in topic.lower()
 
-    prompt = fprompt = f"""
+def generate_social_post(business_name, business_info, topic, language='english'):
+    """
+    Generates platform-wise social media posts
+    AND returns total tokens used as token_text.
+    """
+
+    language = language.lower()
+    if language not in ['english', 'hindi', 'hinglish']:
+        language = 'english'
+
+    prompt = f"""
 You are a professional social media strategist and content creator.
 
 Create platform-specific social media posts for:
@@ -22,32 +26,13 @@ Create platform-specific social media posts for:
 - Business Info: {business_info}
 - Topic: {topic}
 
-Before writing, understand that each platform serves a different business goal and audience:
+Generate the content in **{language}**.
 
-1. **Instagram**
-   - Goal: Build brand awareness and emotional connection based on the business info.
-   - Audience: Consumers and lifestyle-oriented followers based on the business info.
-   - Tone: Visual, emotional, engaging, short sentences.
-   - Content Style: Relatable stories, behind-the-scenes, reels, product visuals.
-   - CTA examples: “Tag a friend”, “Share this tip”, “Follow for more”.
+1. Instagram → short, visual, engaging
+2. Facebook  → conversational, story-style
+3. LinkedIn  → professional, insight-driven
 
-2. **Facebook**
-   - Goal: Build community engagement and encourage conversations based on the business info.
-   - Audience: General audience including loyal customers and community members based on the business info.
-   - Tone: Friendly, conversational, slightly longer captions.
-   - Content Style: Stories, updates, product highlights, polls, customer testimonials.
-   - CTA examples: “Tell us your thoughts”, “Comment below”, “Share your experience”.
-
-3. **LinkedIn**
-   - Goal: Establish authority, attract professionals, build trust, and generate leads based on the business info.
-   - Audience: Professionals, partners, decision-makers based on the business info.
-   - Tone: Insightful, credible, thought-leadership style.
-   - Content Style: Industry insights, business impact, innovation, success stories.
-   - CTA examples: “Connect to learn more”, “Share your opinion”, “Let’s collaborate”.
-
-Generate unique content for each platform that aligns with its **goal**, **audience**, and **tone**.
-
-Output in this JSON format:
+Return ONLY this JSON:
 {{
     "instagram": {{
         "caption": "...",
@@ -65,17 +50,61 @@ Output in this JSON format:
         "image_prompt": "..."
     }}
 }}
-
-Rules:
-- Avoid repeating the same caption across platforms; tailor each to its strategy.
-- Hashtags should match the platform norms (e.g., more hashtags for Instagram, fewer for LinkedIn).
 """
+
+    # Call OpenAI API
     response = client.chat.completions.create(
         model="gpt-4o-mini",
         messages=[{"role": "user", "content": prompt}],
         response_format={"type": "json_object"}
     )
 
-    return json.loads(response.choices[0].message.content)
+    # JSON output
+    result_json = json.loads(response.choices[0].message.content)
+
+    # ✅ Total tokens used
+    token_text = response.usage.total_tokens
+
+    return result_json, token_text
 
 
+
+# ======================================================
+# Wrapper function (unchanged, but now passes token_text)
+# ======================================================
+
+# def generate_post_content(topic, business_name, business_info, industry, target_audience, language='english'):
+#     """
+#     Generates social post content and retrieves Instagram image prompt.
+#     Handles API errors and JSON parsing issues gracefully.
+#     Returns:
+#       - result (dict): platform-specific post content
+#       - image_prompt (str): prompt for generating images
+#       - token_text (int): total tokens used (or 0 if error)
+#     """
+#     try:
+#         result, token_text = generate_social_post(
+#             business_name=business_name,
+#             business_info=business_info,
+#             topic=topic,
+#             language=language
+#         )
+#     except Exception as e:
+#         # Catch API errors
+#         print(f"Error generating social post: {e}")
+#         result = {
+#             "instagram": {"caption": "", "hashtags": "", "image_prompt": ""},
+#             "facebook": {"caption": "", "hashtags": "", "image_prompt": ""},
+#             "linkedin": {"caption": "", "hashtags": "", "image_prompt": ""}
+#         }
+#         token_text = 0
+#
+#     # Ensure we have a valid Instagram image prompt
+#     image_prompt = ""
+#     try:
+#         image_prompt = result.get("instagram", {}).get("image_prompt", "")
+#     except Exception:
+#         image_prompt = ""
+#
+#     return result, image_prompt, token_text
+#
