@@ -10,8 +10,8 @@ class UserProfile(models.Model):
     business_information = models.TextField()
     industry = models.CharField(max_length=100, blank=True, null=True)
     target_audience = models.TextField(blank=True, null=True)
-    address = models.TextField(blank=True, null=True) # address field
-    logo_url = models.URLField(blank=True, null=True) # for logo  
+    address = models.TextField(blank=True, null=True)  # address field
+    logo_url = models.URLField(blank=True, null=True)  # for logo
     credits = models.IntegerField(default=5)  # ✅ Add this line
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -21,6 +21,7 @@ class UserProfile(models.Model):
 
     def __str__(self):
         return f"{self.user.username} - {self.business_name}"
+
 
 class Goal(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="goals")
@@ -37,6 +38,7 @@ class Topic(models.Model):
 
     def __str__(self):
         return self.topic_text
+
 
 class Post(models.Model):
     STATUS_CHOICES = [
@@ -72,5 +74,10 @@ class Post(models.Model):
         return f"{self.user.username} - {self.topic[:50]}"
 
 
+class PostImages(models.Model):
+    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name="post")
+    image_url = models.TextField(max_length=1000, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
 
-
+    def __str__(self):
+        return self.image_url

@@ -1,7 +1,7 @@
 # posts/admin.py
 
 from django.contrib import admin
-from .models import UserProfile, Post, Goal, Topic
+from .models import UserProfile, Post, Goal, Topic,PostImages
 
 
 @admin.register(UserProfile)
@@ -29,3 +29,6 @@ class GoalAdmin(admin.ModelAdmin):
 class TopicAdmin(admin.ModelAdmin):
     list_display = ['topic_text','goal']
 
+@admin.register(PostImages)
+class PostImagesAdmin(admin.ModelAdmin):
+    list_display = ['image_url']

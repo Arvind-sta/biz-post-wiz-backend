@@ -20,7 +20,7 @@ from accounts.utils import (
 )
 from .carousel_img_gen import generate_carousel_images
 from .image_generation import generate_simple_image, generate_prompt_image
-from .models import UserProfile, Post, Goal, Topic
+from .models import UserProfile, Post, Goal, Topic, PostImages
 from .text_generation import generate_social_post
 from .email_service import send_welcome_email_task
 from .suggest_ideas import suggest_topics_for_user
@@ -339,21 +339,44 @@ def list_posts_view(request):
     """List all posts for user"""
     posts = Post.objects.filter(user=request.user)
 
-    posts_data = [{
-        'id': post.id,
-        'topic': post.topic,
-        'generated_content': post.generated_content,
-        'business_name': post.business_name,
-        'status': post.status,
-        'created_at': post.created_at.isoformat(),
-        'updated_at': post.updated_at.isoformat(),
-        'image_url': post.base64_image
-    } for post in posts]
+    posts_data = []
+    for post in posts:
+        image_urls = []
+        if post.base64_image:
+            image_urls.append(post.base64_image)
+        postimages = PostImages.objects.filter(post=post)
+        for img in postimages:
+            image_urls.append(img.image_url)
+        posts_data.append(
+            {
+                'id': post.id,
+                'topic': post.topic,
+                'generated_content': post.generated_content,
+                'business_name': post.business_name,
+                'status': post.status,
+                'created_at': post.created_at.isoformat(),
+                'updated_at': post.updated_at.isoformat(),
+                'image_url': image_urls
+            }
+        )
+    # posts_data = [{
+    #     'id': post.id,
+    #     'topic': post.topic,
+    #     'generated_content': post.generated_content,
+    #     'business_name': post.business_name,
+    #     'status': post.status,
+    #     'created_at': post.created_at.isoformat(),
+    #     'updated_at': post.updated_at.isoformat(),
+    #     'image_url': post.base64_image
+    # } for post in posts]
 
     if request.GET.get('is_generate_content') == 'False':
         formatted = []
         for post in posts_data:
-            formatted.extend(format_post_data(post))
+            try:
+                formatted.extend(format_post_data(post))
+            except Exception as ex:
+                print(ex)
         return success_response(formatted)
 
     return success_response(posts_data)
@@ -582,7 +605,7 @@ def generate_carousel_post_view(request):
     if profile.credits <= 0:
         return error_response('You have no credits left. Please request more credits.', status=403)
 
-    generated_content = generate_social_post(
+    generated_content,token_text = generate_social_post(
         business_name=profile.business_name,
         business_info=profile.business_information,
         topic=topic,
@@ -607,9 +630,10 @@ def generate_carousel_post_view(request):
         business_name=profile.business_name,
         business_info=profile.business_information,
         status='generated',
-        base64_image=image_urls[0],
+        # base64_image=image_urls[0],
     )
-
+    for img in image_urls:
+        PostImages.objects.create(post=post,image_url=img)
     post_data = {
         'id': post.id,
         'topic': post.topic,
